@@ -1,0 +1,14 @@
+CREATE DATABASE IF NOT EXISTS ekycdb;
+USE ekycdb;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  phone VARCHAR(30) NOT NULL,
+  address TEXT NOT NULL,
+  aadhar_file_id VARCHAR(24),
+  pan_file_id VARCHAR(24),
+  aadhar_url VARCHAR(255),
+  pan_url VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

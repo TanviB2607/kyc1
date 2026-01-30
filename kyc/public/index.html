@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>eKYC — User Form</title>
+  <link rel="stylesheet" href="/styles.css"/>
+  <style>
+    /* You can move this to styles.css */
+    body { font-family: Arial, sans-serif; background:#f4f6f8; margin:0; }
+    .wrap { max-width: 520px; margin: 40px auto; background:#fff; padding:28px 32px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.08); }
+    h2 { margin:0 0 16px; text-align:center; }
+    label { display:block; margin:12px 0 6px; font-weight:600; }
+    input, textarea { width:100%; padding:10px; border:1px solid #d0d7de; border-radius:8px; font-size:14px; }
+    textarea { resize:vertical; }
+    button { width:100%; padding:12px; margin-top:16px; border:0; border-radius:8px; background:#2563eb; color:#fff; font-weight:700; cursor:pointer; }
+    button:hover { background:#1d4ed8; }
+    .row { display:flex; gap:12px; }
+    .row > div { flex:1; }
+    .hint { font-size:12px; color:#6b7280; margin-top:4px; }
+    .msg { margin-top:16px; font-size:14px; }
+    .ok { color: #065f46; }
+    .err { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>User Information</h2>
+    <form id="kycForm" action="/api/register" method="POST" enctype="multipart/form-data">
+      <label for="name">Full Name</label>
+      <input id="name" name="name" type="text" required placeholder="Enter your full name"/>
+
+      <div class="row">
+        <div>
+          <label for="phone">Phone Number</label>
+          <input id="phone" name="phone" type="tel" required placeholder="9999999999"/>
+        </div>
+      </div>
+
+      <label for="address">Address</label>
+      <textarea id="address" name="address" rows="3" required placeholder="House no, street, city, state"></textarea>
+
+      <label for="aadhar">Aadhaar Image</label>
+      <input id="aadhar" name="aadhar" type="file" accept="image/*"/>
+      <div class="hint">Max 2MB</div>
+
+      <label for="pan">PAN Image</label>
+      <input id="pan" name="pan" type="file" accept="image/*"/>
+      <div class="hint">Max 2MB</div>
+
+      <button type="submit">Submit</button>
+      <div id="msg" class="msg"></div>
+      <!-- <a href="/liveness.html"
+       style="display:block; text-align:center; margin-top:10px; font-weight:700;">
+       Go to Liveness Check →
+      </a> -->
+    </form>
+  </div>
+
+  <script>
+    // Optional: AJAX submit for nicer UX
+    const form = document.getElementById('kycForm');
+    const msg = document.getElementById('msg');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.textContent = 'Submitting...';
+      msg.className = 'msg';
+      try {
+        const formData = new FormData(form);
+        const res = await fetch(form.action, { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error || 'Request failed');
+       msg.textContent = `✔ Saved! User ID: ${data.userId}. Opening liveness...`;
+       msg.className = 'msg ok';
+
+      const userId = data.userId;
+      const aadharUrl = data.aadhar_url || "";
+      const panUrl = data.pan_url || "";
+
+      // (optional) keep form filled for debugging, or reset:
+      form.reset();
+
+      // ✅ Redirect to liveness and pass userId (and optionally urls)
+      const qs = new URLSearchParams({
+      userId: String(userId),
+      aadharUrl,
+      panUrl
+    });
+
+      window.location.href = `/liveness.html?${qs.toString()}`;
+
+      } catch (err) {
+        msg.textContent = `✖ ${err.message}`;
+        msg.className = 'msg err';
+      }
+    });
+  </script>
+</body>
+</html>
