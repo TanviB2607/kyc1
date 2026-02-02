@@ -11,13 +11,14 @@ import uvicorn
 import cv2
 
 # ====================== CONFIG ======================
-AADHAR_MODEL_PATH = os.getenv("AADHAR_MODEL_PATH", r"D:\video verification(kyc)\kyc\models\aadhar\best.pt")
-PAN_MODEL_PATH    = os.getenv("PAN_MODEL_PATH",    r"D:\video verification(kyc)\kyc\models\pan\best.pt")
+AADHAR_MODEL_PATH = os.getenv("AADHAR_MODEL_PATH", r"C:\Users\Tanvi Bokade\Desktop\kyc\kyc\models\aadhar\best.pt")
+PAN_MODEL_PATH    = os.getenv("PAN_MODEL_PATH",    r"C:\Users\Tanvi Bokade\Desktop\kyc\kyc\models\pan\best.pt")
 IMG_SIZE = int(os.getenv("IMGSZ", "1280"))
 CONF_THR = float(os.getenv("CONF", "0.25"))
 IOU_THR  = float(os.getenv("IOU", "0.45"))
 
 TESSERACT_CMD = os.getenv("TESSERACT_CMD", r"C:\Program Files\Tesseract-OCR\tesseract.exe")
+
 if os.path.exists(TESSERACT_CMD):
     pytesseract.pytesseract.tesseract_cmd = TESSERACT_CMD
 
