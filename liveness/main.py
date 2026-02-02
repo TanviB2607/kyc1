@@ -154,6 +154,7 @@ import numpy as np
 import cv2
 
 from services.liveness_service import LivenessService, ActiveLivenessTracker
+from services.motion_parallax_service import MotionParallaxService
 
 # --------------------------------------------------
 # App setup
@@ -171,6 +172,7 @@ socketio = SocketIO(
 PORT = int(os.getenv("FLASK_PORT", "5002"))
 
 live_service = LivenessService()
+
 
 # per-client sessions
 SESSIONS = {}
@@ -253,6 +255,7 @@ def ws_start():
 
     SESSIONS[sid] = {
         "tracker": tracker,
+        "parallax": MotionParallaxService(debug=False),
         "frames_seen": 0,
         "last_seen": time.time(),
         "passed": False,
@@ -340,7 +343,25 @@ def ws_frame(jpeg_bytes):
     sess["frames_seen"] += 1
 
     tracker = sess["tracker"]
+    parallax = sess["parallax"]
 
+    # We already process landmarks inside tracker.update(),
+    # but parallax needs them first → re-run mesh lightly
+    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    res = tracker.face_mesh.process(rgb)
+
+    if res.multi_face_landmarks:
+        lm = res.multi_face_landmarks[0].landmark
+
+        current_action=tracker.current_action
+        if parallax.update(lm,current_action):
+            emit("server_update", {
+                "status": "FAILED",
+                "instruction": "❌ Spoof detected (replay attack)",
+                "reason": "MOTION_PARALLAX_FAILED"
+            })
+            SESSIONS.pop(sid, None)
+            return
     status, meta = tracker.update(frame, i)
 
     # ---------------- FAILED ----------------
