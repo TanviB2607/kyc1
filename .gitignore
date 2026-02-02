@@ -27,7 +27,7 @@ __pycache__/
 # Python tools / ML outputs
 ############################
 runs/
-*.pt
+#*.pt
 *.onnx
 
 ############################

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>eKYC — Face Capture</title>
+  <style>
+    body{font-family:Arial;background:#0b1220;color:#fff;padding:18px}
+    .box{max-width:780px;margin:auto;background:rgba(255,255,255,0.06);padding:16px;border-radius:12px}
+    video, canvas{width:100%;max-height:360px;border-radius:12px;background:#000}
+    button{padding:10px 12px;border-radius:10px;border:none;margin:6px;cursor:pointer}
+    .msg{margin-top:10px}
+    .ok{color:#00ff88}
+    .err{color:#ff6b6b}
+    pre{white-space:pre-wrap;background:rgba(0,0,0,0.35);padding:10px;border-radius:10px}
+    a{color:#9bd1ff}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Face Match (Capture from Webcam)</h2>
+    <div class="msg" id="msg"></div>
+
+    <video id="preview" autoplay playsinline muted></video>
+    <canvas id="snap" style="display:none;"></canvas>
+
+    <div>
+      <button id="startBtn">Start Camera</button>
+      <button id="captureBtn" disabled>Capture & Match</button>
+      <button id="retryBtn" disabled>Retry</button>
+      <a href="/" style="margin-left:10px;">Back</a>
+    </div>
+
+    <h3>Debug</h3>
+    <pre id="debug"></pre>
+  </div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const userId = params.get("userId");
+
+const preview = document.getElementById("preview");
+const snap = document.getElementById("snap");
+const msg = document.getElementById("msg");
+const debug = document.getElementById("debug");
+
+const startBtn = document.getElementById("startBtn");
+const captureBtn = document.getElementById("captureBtn");
+const retryBtn = document.getElementById("retryBtn");
+
+let stream = null;
+
+function setMsg(text, ok=false){
+  msg.textContent = text;
+  msg.className = "msg " + (ok ? "ok" : "err");
+}
+function log(o){ debug.textContent = JSON.stringify(o, null, 2); }
+
+async function startCamera(){
+  stream = await navigator.mediaDevices.getUserMedia({ video: true });
+  preview.srcObject = stream;
+  await new Promise(r => preview.onloadedmetadata = r);
+  captureBtn.disabled = false;
+  retryBtn.disabled = true;
+  setMsg("Camera ready. Capture your face.", true);
+}
+
+function stopCamera(){
+  if(stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  preview.srcObject = null;
+}
+
+async function captureBlob(){
+  snap.width = preview.videoWidth;
+  snap.height = preview.videoHeight;
+  const ctx = snap.getContext("2d");
+  ctx.drawImage(preview, 0, 0);
+  return await new Promise(r => snap.toBlob(r, "image/jpeg", 0.9));
+}
+
+startBtn.onclick = async () => {
+  if(!userId){
+    setMsg("Missing userId in URL. Go back and register again.");
+    return;
+  }
+  try {
+    await startCamera();
+  } catch(e){
+    setMsg("Camera error: " + e.message);
+  }
+};
+
+retryBtn.onclick = async () => {
+  setMsg("Retry: Capture again.", true);
+  captureBtn.disabled = false;
+  retryBtn.disabled = true;
+};
+
+captureBtn.onclick = async () => {
+  try{
+    setMsg("Capturing & matching...", true);
+
+    const blob = await captureBlob();
+    const fd = new FormData();
+    fd.append("userId", userId);
+    fd.append("probe", blob, "probe.jpg");
+
+    const r = await fetch("/api/face-match", { method:"POST", body: fd });
+    const data = await r.json();
+    log(data);
+
+    if(!r.ok) throw new Error(data?.error || "Face match request failed");
+
+    if(data.passed){
+      setMsg(`✅ Face Match PASSED (sim=${(data.similarity||0).toFixed(4)}) → Opening liveness...`, true);
+      // Redirect to liveness
+      const qs = new URLSearchParams({ userId: String(userId) });
+      window.location.href = `/liveness.html?${qs.toString()}`;
+    } else {
+      setMsg(`❌ Face Match FAILED. Please retry.`, false);
+      captureBtn.disabled = true;
+      retryBtn.disabled = false;
+    }
+  } catch(e){
+    setMsg(e.message || "Face match failed", false);
+  }
+};
+
+window.addEventListener("beforeunload", stopCamera);
+</script>
+</body>
+</html>

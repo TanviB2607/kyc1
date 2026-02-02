@@ -138,3 +138,8 @@ scipy==1.12.0
 tqdm
 psutil
 packaging
+
+
+pandas==2.2.3
+onnxruntime==1.17.3
+insightface==0.7.3
